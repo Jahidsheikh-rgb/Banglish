@@ -5,16 +5,10 @@
 #include <vector>
 
 enum TokenType {
-    INT, FLOAT, PRINT,
-    IF, ELSE, // use for a id else 
-     FOR, // loop 
-    ID, NUM,
-    PLUS, MINUS, MUL, DIV,
-    ASSIGN, SEMICOLON,
-    LPAREN, RPAREN,         // ( ) check a syntex
-    LBRACE, RBRACE,         // { }
-    GREATER, LESS, EQUAL,   // (optional)
-    END
+    INT, FLOAT, STRING, PRINT, IF, ELSE, FOR, ID, NUM,
+    PLUS, MINUS, MUL, DIV, ASSIGN, SEMICOLON,
+    LPAREN, RPAREN, LBRACE, RBRACE, GREATER, LESS, 
+    EQ, PLUSPLUS, MINUSMINUS, END
 };
 
 struct Token {

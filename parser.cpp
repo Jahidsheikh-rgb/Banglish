@@ -1,166 +1,191 @@
 #include "parser.h"
-#include "semantic.h"
 #include <iostream>
+#include <map>
+
 using namespace std;
 
 static size_t pos = 0;
 static vector<Token> tokenStream;
-static SemanticAnalyzer semantic;
 static ostream &code = cout;
+static map<string, string> symbolTable;
 
-static bool match(TokenType expected) {
-    if (pos < tokenStream.size() && tokenStream[pos].type == expected) {
-        pos++;
-        return true;
-    }
+static bool match(TokenType t) {
+    if (pos < tokenStream.size() && tokenStream[pos].type == t) { pos++; return true; }
     return false;
 }
 
-static void error(const string& msg) {
+static void error(const string &msg) {
     if (pos < tokenStream.size())
-        cerr << "Syntax error at token '" << tokenStream[pos].value << "': " << msg << "\n";
+        cerr << "Syntax error at token '" << tokenStream[pos].value << "': " << msg << endl;
     else
-        cerr << "Syntax error at end of input: " << msg << "\n";
+        cerr << "Syntax error at end: " << msg << endl;
 }
 
-static pair<string,string> factor() {
-    if (pos >= tokenStream.size()) { error("Unexpected end in factor"); return {"0","int"}; }
+// factor: ID, NUM, STRING
+static pair<string, string> factor() {
+    if (pos >= tokenStream.size()) return {"0", "int"};
     Token t = tokenStream[pos];
 
-    if (t.type == ID) {
-        pos++;
-        if (!semantic.checkVariable(t.value)) return {t.value,"int"};
-        return {t.value, semantic.symbolTable[t.value]};
-    } 
-    else if (t.type == NUM) {
-        pos++;
-        if (t.value.find('.') != string::npos) return {t.value,"float"};
-        else return {t.value,"int"};
-    } 
-    else {
-        error("Expected identifier or number in factor");
-        pos++;
-        return {"0","int"};
-    }
+    if (t.type == ID) { pos++; return {t.value, symbolTable[t.value]}; }
+    if (t.type == NUM) { pos++; return {t.value, t.value.find('.') != string::npos ? "float" : "int"}; }
+    if (t.type == STRING) { pos++; return {"\"" + t.value + "\"", "string"}; }
+
+    error("Expected factor"); pos++; return {"0", "int"};
 }
 
-static pair<string,string> term() {
+// term: factor * /
+static pair<string, string> term() {
     auto left = factor();
     while (pos < tokenStream.size() && (tokenStream[pos].type == MUL || tokenStream[pos].type == DIV)) {
         TokenType op = tokenStream[pos].type; pos++;
         auto right = factor();
-        left.first = "(" + left.first + (op==MUL?"*":"/") + right.first + ")";
-        if (left.second=="float" || right.second=="float") left.second="float";
+        left.first = "(" + left.first + (op == MUL ? "*" : "/") + right.first + ")";
+        if (left.second == "float" || right.second == "float") left.second = "float";
     }
     return left;
 }
 
-static pair<string,string> expr() {
+// expr: term + -
+static pair<string, string> expr() {
     auto left = term();
-    while (pos < tokenStream.size() && 
-          (tokenStream[pos].type==PLUS || tokenStream[pos].type==MINUS || 
-           tokenStream[pos].type==GREATER || tokenStream[pos].type==LESS)) {
+    while (pos < tokenStream.size() && (tokenStream[pos].type == PLUS || tokenStream[pos].type == MINUS)) {
         TokenType op = tokenStream[pos].type; pos++;
         auto right = term();
-        string opStr = (op==PLUS?"+": op==MINUS?"-": op==GREATER?">":"<");
-        left.first = "(" + left.first + opStr + right.first + ")";
-        if (left.second=="float" || right.second=="float") left.second="float";
+        if (left.second == "string" || right.second == "string") left.second = "string";
+        else if (left.second == "float" || right.second == "float") left.second = "float";
+        else left.second = "int";
+        left.first = "(" + left.first + (op == PLUS ? "+" : "-") + right.first + ")";
     }
     return left;
 }
 
-static void stmt();
-
-static void block() {
-    while (pos < tokenStream.size() && tokenStream[pos].type != RBRACE)
-        stmt();
-    if (!match(RBRACE)) error("Expected '}' after block");
+// Condition Parser (Handles checks like >, <, ==)
+static string parseCondition() {
+    auto left = expr();
+    string opStr = "";
+    if (pos < tokenStream.size() && (tokenStream[pos].type == GREATER || tokenStream[pos].type == LESS || tokenStream[pos].type == EQ)) {
+        if (tokenStream[pos].type == GREATER) opStr = ">";
+        else if (tokenStream[pos].type == LESS) opStr = "<";
+        else if (tokenStream[pos].type == EQ) opStr = "==";
+        pos++;
+    } else {
+        error("Expected comparison operator (>, <, ==)");
+        return "";
+    }
+    auto right = expr();
+    return left.first + " " + opStr + " " + right.first;
 }
 
+// Statement Router
 static void stmt() {
-    if (pos>=tokenStream.size()) return;
-
+    if (pos >= tokenStream.size()) return;
     Token t = tokenStream[pos];
 
-    if (t.type==INT || t.type==FLOAT) {
-        string typeStr = (t.type==INT?"int":"float"); pos++;
-        if (pos<tokenStream.size() && tokenStream[pos].type==ID) {
+    // 1. Primitive Declarations (int / float)
+    if (t.type == INT || t.type == FLOAT) {
+        string typeStr = (t.type == INT) ? "int" : "float"; pos++;
+        if (pos < tokenStream.size() && tokenStream[pos].type == ID) {
             string varName = tokenStream[pos].value; pos++;
-            semantic.declareVariable(varName,typeStr);
+            symbolTable[varName] = typeStr;
             if (match(ASSIGN)) {
-                auto exprResult = expr();
-                code << "    " << typeStr << " " << varName << " = " << exprResult.first << ";\n";
+                auto res = expr();
+                code << "    " << typeStr << " " << varName << " = " << res.first << ";\n";
             } else {
                 code << "    " << typeStr << " " << varName << ";\n";
             }
             if (!match(SEMICOLON)) error("Expected ';' after declaration");
         } else error("Expected identifier after type");
+        return;
     }
-    else if (t.type==ID) {
-        string varName = t.value; pos++;
-        if (!match(ASSIGN)) { error("Expected '=' after identifier"); return; }
-        auto exprResult = expr();
-        semantic.checkAssignment(varName, exprResult.second);
-        code << "    " << varName << " = " << exprResult.first << ";\n";
-        if (!match(SEMICOLON)) error("Expected ';' at end of statement");
-    }
-    else if (t.type==PRINT) {
-        pos++;
-        auto exprResult = expr();
-        code << "    cout << " << exprResult.first << " << endl;\n";
-        if (!match(SEMICOLON)) error("Expected ';' after print");
-    }
-    else if (t.type==IF) {
-        pos++;
-        if (!match(LPAREN)) { error("Expected '(' after if"); return; }
-        auto cond = expr();
-        if (!match(RPAREN)) { error("Expected ')' after condition"); return; }
-        if (!match(LBRACE)) { error("Expected '{' after if"); return; }
 
-        code << "    if (" << cond.first << ") {\n";
-        block();
+    // 2. Control Loops (for loop implementation)
+    if (t.type == FOR) {
+        pos++; 
+        match(LPAREN);
+        string initType = (tokenStream[pos].type == INT) ? "int " : "float ";
+        pos++; 
+        string varName = tokenStream[pos].value; pos++; 
+        match(ASSIGN);
+        auto initVal = expr();
+        match(SEMICOLON);
+        
+        string conditionStr = parseCondition();
+        match(SEMICOLON);
+        
+        string updateVar = tokenStream[pos].value; pos++;
+        string updateOp = (tokenStream[pos].type == PLUSPLUS) ? "++" : "--";
+        pos++;
+        match(RPAREN);
+        match(LBRACE);
+        
+        code << "    for (" << initType << varName << " = " << initVal.first << "; " << conditionStr << "; " << updateVar << updateOp << ") {\n";
+        while (pos < tokenStream.size() && tokenStream[pos].type != RBRACE) stmt();
+        match(RBRACE);
         code << "    }\n";
+        return;
+    }
 
-        if (pos < tokenStream.size() && tokenStream[pos].type == ELSE) {
-            pos++;
-            if (!match(LBRACE)) { error("Expected '{' after else"); return; }
-            code << "    else {\n";
-            block();
-            code << "    }\n";
+    // 3. Condition Blocks (if / else if / else)
+    if (t.type == IF) {
+        pos++; 
+        match(LPAREN);
+        string cond = parseCondition();
+        match(RPAREN);
+        match(LBRACE);
+        
+        code << "    if (" << cond << ") {\n";
+        while (pos < tokenStream.size() && tokenStream[pos].type != RBRACE) stmt();
+        match(RBRACE);
+        code << "    }\n";
+        
+        while (pos < tokenStream.size() && tokenStream[pos].type == ELSE) {
+            pos++; 
+            if (pos < tokenStream.size() && tokenStream[pos].type == IF) {
+                pos++; 
+                match(LPAREN);
+                string elseIfCond = parseCondition();
+                match(RPAREN);
+                match(LBRACE);
+                code << "    else if (" << elseIfCond << ") {\n";
+                while (pos < tokenStream.size() && tokenStream[pos].type != RBRACE) stmt();
+                match(RBRACE);
+                code << "    }\n";
+            } else {
+                match(LBRACE);
+                code << "    else {\n";
+                while (pos < tokenStream.size() && tokenStream[pos].type != RBRACE) stmt();
+                match(RBRACE);
+                code << "    }\n";
+            }
         }
+        return;
     }
-    else if (t.type==FOR) {
+
+    // 4. Assignments
+    if (t.type == ID) {
+        string varName = t.value; pos++;
+        if (!match(ASSIGN)) { error("Expected '='"); return; }
+        auto res = expr();
+        code << "    " << varName << " = " << res.first << ";\n";
+        if (!match(SEMICOLON)) error("Expected ';'"); 
+        return;
+    }
+
+    // 5. Native Native Printing Interface (Accepts strings, variables, and expressions)
+    if (t.type == PRINT) {
         pos++;
-        if (!match(LPAREN)) {
-             error("Expected '(' after for"); 
-             return; }
-
-        auto init = expr();
-        if (!match(SEMICOLON)) { 
-            error("Expected ';' in for");
-             return; }
-        auto cond = expr();
-        if (!match(SEMICOLON)) { 
-            error("Expected ';' in for");
-             return; }
-        auto step = expr();
-        if (!match(RPAREN)) {
-             error("Expected ')' after for");
-              return; }
-        if (!match(LBRACE)) {
-             error("Expected '{' after for");
-              return; }
-
-        code << "    for (" << init.first << "; " << cond.first << "; " << step.first << ") {\n";
-        block();
-        code << "    }\n";
+        auto res = expr();
+        code << "    cout << " << res.first << " << endl;\n";
+        if (!match(SEMICOLON)) error("Expected ';'");
+        return;
     }
-    else { error("Unknown statement"); pos++; }
+
+    error("Unknown statement"); pos++;
 }
 
 void parse(const vector<Token>& tokens) {
-    tokenStream = tokens; pos=0;
+    tokenStream = tokens; pos = 0;
     code << "#include <iostream>\nusing namespace std;\nint main() {\n";
-    while(pos<tokenStream.size() && tokenStream[pos].type!=END) stmt();
+    while (pos < tokenStream.size() && tokenStream[pos].type != END) stmt();
     code << "    return 0;\n}\n";
 }

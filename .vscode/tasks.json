@@ -2,43 +2,28 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "Build and Run Compiler Project",
+            "label": "Build Compiler Project",
             "type": "shell",
-            "command": "g++",
+            "command": "cmd",
             "args": [
-                "-Wall",
-                "-Wextra",
-                "-g3",
-                "c:/Users/LENOVO/OneDrive/Desktop/Banglish/main.cpp",
-                "c:/Users/LENOVO/OneDrive/Desktop/Banglish/lexer.cpp",
-                "c:/Users/LENOVO/OneDrive/Desktop/Banglish/parser.cpp",
-                "c:/Users/LENOVO/OneDrive/Desktop/Banglish/semantic.cpp",
-                "-o",
-                "c:/Users/LENOVO/OneBDrive/Desktop/Banglish/output/main.exe"
+                "/c",
+                "mkdir c:/Users/JAHID/Desktop/project/Banglish/output 2>nul && g++ -Wall -Wextra -g3 c:/Users/JAHID/Desktop/project/Banglish/main.cpp c:/Users/JAHID/Desktop/project/Banglish/lexer.cpp c:/Users/JAHID/Desktop/project/Banglish/parser.cpp c:/Users/JAHID/Desktop/project/Banglish/semantic.cpp -o c:/Users/JAHID/Desktop/project/Banglish/output/main.exe"
             ],
             "group": {
                 "kind": "build",
                 "isDefault": true
             },
-            "problemMatcher": [
-                "$gcc"
-            ],
-            "presentation": {
-                "reveal": "always",
-                "panel": "shared"
-            },
-            "dependsOn": [],
-            "detail": "Builds the compiler project"
+            "problemMatcher": ["$gcc"]
         },
         {
             "label": "Run Compiler Project",
             "type": "shell",
-            "command": "c:/Users/LENOVO/OneDrive/Desktop/Banglish/output/main.exe",
-            "group": "none",
-            "presentation": {
-                "reveal": "always",
-                "panel": "shared"
-            }
+            "command": "c:/Users/LENOVO/OneDrive/Desktop/Banglish/output/main.exe"
+        },
+        {
+            "label": "Build and Run",
+            "dependsOn": ["Build Compiler Project", "Run Compiler Project"],
+            "dependsOrder": "sequence"
         }
     ]
 }

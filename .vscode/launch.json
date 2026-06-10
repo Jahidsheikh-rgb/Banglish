@@ -1,0 +1,38 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Compiler Project (F5)",
+      "type": "cppdbg",
+      "request": "launch",
+      "preLaunchTask": "Build Compiler Project",
+      "program": "c:/Users/JAHID/Desktop/project/Banglish/output/main.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "c:/Users/JAHID/Desktop/project/Banglish",
+      "environment": [],
+      "externalConsole": true,
+      "MIMode": "gdb",
+      "miDebuggerPath": "gdb"
+    },
+    {
+      "name": "C/C++ Runner: Debug Session",
+      "type": "cppdbg",
+      "request": "launch",
+      "args": [],
+      "stopAtEntry": false,
+      "externalConsole": true,
+      "cwd": "c:/Users/JAHID/Desktop/project/Banglish",
+      "program": "c:/Users/JAHID/Desktop/project/Banglish/build/Debug/outDebug",
+      "MIMode": "gdb",
+      "miDebuggerPath": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    }
+  ]
+}

@@ -2,42 +2,44 @@
 #include "parser.h"
 #include <iostream>
 #include <fstream>
-#include <cstdlib>  
+#include <string>
+#include <vector>
 
 using namespace std;
 
 int main() {
-    cout << "Enter Banglish code (end with END):\n";
+    string line;
+    string source = "";
 
-    string line, source;
-    while (true) {
-        getline(cin, line);
-        if (line == "END") break;
+    cout << "========================================" << endl;
+    cout << "   Banglish Compiler CLI Pro v2.0" << endl;
+    cout << "   Enter code below. Type 'RUN' to compile." << endl;
+    cout << "========================================" << endl;
+
+    while (getline(cin, line)) {
+        if (line == "RUN") break;
         source += line + "\n";
     }
 
-    auto tokens = tokenize(source);
+    vector<Token> tokens = tokenize(source);
 
-    ofstream out("output.cpp");
-    streambuf* coutbuf = cout.rdbuf(); 
-    cout.rdbuf(out.rdbuf()); 
-
-    parse(tokens);
-
-    cout.rdbuf(coutbuf); 
-    out.close();
-
-    cout << "\nBanglish code compiled to 'output.cpp'\n";
-
-    
-    int compileResult = system("g++ output.cpp -o program.exe");
-    if (compileResult != 0) {
-        cerr << "Error: Failed to compile generated C++ code.\n";
+    ofstream outFile("output/final_output.cpp");
+    if (!outFile) {
+        cerr << "Error: Could not create output directory file structure!" << endl;
         return 1;
     }
 
-    cout << " Running program...\n\n";
-    system(".\\program.exe");
+    // Redirect parsing directly into file
+    streambuf* coutBuffer = cout.rdbuf(); 
+    cout.rdbuf(outFile.rdbuf()); 
 
+    parse(tokens);
+
+    // Restore standard stream interface
+    cout.rdbuf(coutBuffer); 
+    outFile.close();
+
+    cout << "\n[Success] Source compiled into 'output/final_output.cpp'" << endl;
+    cout << "========================================" << endl;
     return 0;
 }
