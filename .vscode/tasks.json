@@ -2,28 +2,41 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "Build Compiler Project",
+            "label": "Build Compiler",
             "type": "shell",
-            "command": "cmd",
+            "command": "g++",
             "args": [
-                "/c",
-                "mkdir c:/Users/JAHID/Desktop/project/Banglish/output 2>nul && g++ -Wall -Wextra -g3 c:/Users/JAHID/Desktop/project/Banglish/main.cpp c:/Users/JAHID/Desktop/project/Banglish/lexer.cpp c:/Users/JAHID/Desktop/project/Banglish/parser.cpp c:/Users/JAHID/Desktop/project/Banglish/semantic.cpp -o c:/Users/JAHID/Desktop/project/Banglish/output/main.exe"
+                "-std=c++17",
+                "main.cpp",
+                "lexer.cpp",
+                "parser.cpp",
+                "semantic.cpp",
+                "codegen.cpp",
+                "-o",
+                "output/main.exe"
             ],
+            "group": "build",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "Build & Run Banglish",
+            "type": "shell",
+            "command": ".\\output\\main.exe",
+            "args": [
+                "test.txt"
+            ],
+            "dependsOn": "Build Compiler",
             "group": {
-                "kind": "build",
+                "kind": "test",
                 "isDefault": true
             },
-            "problemMatcher": ["$gcc"]
-        },
-        {
-            "label": "Run Compiler Project",
-            "type": "shell",
-            "command": "c:/Users/LENOVO/OneDrive/Desktop/Banglish/output/main.exe"
-        },
-        {
-            "label": "Build and Run",
-            "dependsOn": ["Build Compiler Project", "Run Compiler Project"],
-            "dependsOrder": "sequence"
+            "presentation": {
+                "focus": true,
+                "panel": "shared",
+                "clear": true
+            }
         }
     ]
 }

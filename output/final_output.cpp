@@ -1,19 +1,19 @@
+// ---------------------------------------------------------------
+// Banglish runtime helpers
+// ---------------------------------------------------------------
 #include <iostream>
-using namespace std;
+#include <string>
+
+static std::string __banglish_input() {
+    std::string __s;
+    std::getline(std::cin, __s);
+    return __s;
+}
+
 int main() {
-    int check = 85;
-    if (check == 100) {
-    cout << "Perfect Score!" << endl;
-    }
-    else if (check > 80) {
-    cout << "Great Job!" << endl;
-    }
-    else {
-    cout << "Keep Trying!" << endl;
-    }
-    for (int i = 0; i < 3; i++) {
-    cout << "Loop Index:" << endl;
-    cout << i << endl;
+    int i = 0;
+    for (i = 0; (i < 10); (i++)) {
+        std::cout << i << '\n';
     }
     return 0;
 }

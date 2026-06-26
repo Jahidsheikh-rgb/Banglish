@@ -1,12 +1,15 @@
-#pragma once
-#include <string>
-#include <map>
+#ifndef SEMANTIC_H
+#define SEMANTIC_H
 
-class SemanticAnalyzer {
-public:
-    std::map<std::string, std::string> symbolTable;
+#include "ast.h"
 
-    bool checkVariable(const std::string &name);
-    void declareVariable(const std::string &name, const std::string &type);
-    void checkAssignment(const std::string &name, const std::string &type);
-};
+/**
+ * semanticCheck() — walk the AST and enforce semantic rules.
+ *
+ * @param root   Root PROGRAM_NODE from the parser.
+ * @return       true  → tree is valid, compilation may continue.
+ *               false → one or more errors were printed to stderr.
+ */
+bool semanticCheck(ASTNode* root);
+
+#endif // SEMANTIC_H

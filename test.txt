@@ -1,0 +1,15 @@
+int limit;
+int count;
+int sum;
+
+count = 0;
+sum = 0;
+limit = input();
+
+if (limit > 0) {
+    while (count < limit) {
+        sum = sum + count;
+        count++;
+    }
+    print(sum);
+}
